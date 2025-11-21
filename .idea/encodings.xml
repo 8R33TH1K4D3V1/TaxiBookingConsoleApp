@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="Encoding">
+    <file url="file://$APPLICATION_HOME_DIR$/src/main/java" charset="UTF-8" />
+    <file url="file://$APPLICATION_HOME_DIR$/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/app/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/app/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/booking/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/booking/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/common/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/common/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/customer- module/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/customer- module/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/customer/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/customer/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/driver/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/driver/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/taxi-module/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/TaxiBooking/taxi-module/src/main/resources" charset="UTF-8" />
+  </component>
+</project>
