@@ -43,8 +43,8 @@ public class BookingController {
     }
 
     /** End an active booking. */
-    public void end(final Long bookingId) {
-        bookingService.end(bookingId);
+    public boolean  remove(final Long bookingId) {
+        return bookingService.remove(bookingId);
     }
 
     /** Rate a driver or taxi. */

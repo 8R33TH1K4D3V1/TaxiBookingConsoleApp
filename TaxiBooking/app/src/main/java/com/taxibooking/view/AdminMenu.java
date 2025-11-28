@@ -3,11 +3,12 @@ package com.taxibooking.view;
 import com.taxibooking.controller.DriverController;
 import com.taxibooking.controller.TaxiController;
 import com.taxibooking.model.Driver;
-import com.taxibooking.model.IDriver;
+import com.taxibooking.model.DriverInterface;
 import com.taxibooking.model.Taxi;
 
 import java.util.Collection;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Scanner;
 
 /**
@@ -26,7 +27,7 @@ public class AdminMenu {
     }
 
     /** Runs the main admin menu loop */
-    public void run() {
+    public void displayMenu() {
         if (!adminLogin()) {
             System.out.println("Access denied. Returning to main menu.");
             return;
@@ -72,7 +73,7 @@ public class AdminMenu {
         return Objects.equals(username, "admin") && Objects.equals(password, "admin123");
     }
 
-    /** Adds a new Driver */
+    //** Adds a new Driver */
     private void addDriver() {
         System.out.println("\n--- Register Driver ---");
         final Driver driver = new Driver();
@@ -87,7 +88,6 @@ public class AdminMenu {
             boolean exists = driverController.get().stream()
                     .anyMatch(existingDriver -> existingDriver.getPhoneNo().equals(phoneToCheck));
 
-
             if (exists) {
                 System.out.println("Phone number already registered. Please enter a different one.");
             } else {
@@ -97,14 +97,16 @@ public class AdminMenu {
         }
 
         driver.setRating(0.0);
-        final Long driverAdded = driverController.add(driver);
 
-        if (Objects.isNull(driverAdded)) {
-            System.out.println("Driver registration failed or already exists.");
+        Optional<Long> driverAdded = driverController.add(driver);
+
+        if (driverAdded.isPresent()) {
+            System.out.println("Driver registered successfully! Driver ID: " + driverAdded.get());
         } else {
-            System.out.println("Driver registered successfully!");
+            System.out.println("Driver registration failed.");
         }
     }
+
 
     /** Adds a new Driver and Taxi together */
     private void addTaxiWithDriver() {
@@ -114,35 +116,41 @@ public class AdminMenu {
         driver.setName(getStringInput("Enter Driver Name: "));
         driver.setPhoneNo(getStringInput("Enter Driver Phone: "));
         driver.setRating(0.0);
-        final Long driverAddedId = driverController.add(driver);
 
-        if (Objects.isNull(driverAddedId)) {
+        Optional<Long> driverAddedId = driverController.add(driver);
+
+        if (driverAddedId.isEmpty()) {
             System.out.println("Failed to add driver. Taxi registration aborted.");
             return;
         }
-        System.out.println("Driver registered successfully.");
+
+        System.out.println("Driver registered successfully. Driver ID: " + driverAddedId.get());
+
         final Taxi taxi = new Taxi();
-
         taxi.setDriver(driver);
-        int seatCount;
 
+        int seatCount;
         while (true) {
             seatCount = getIntInput("Enter No of Seats (4 / 6 / 7): ");
-
-            if (seatCount == 4 || seatCount == 6 || seatCount == 7){
+            if (seatCount == 4 || seatCount == 6 || seatCount == 7) {
                 break;
             }
             System.out.println("Invalid seat count. Please enter 4, 6, or 7.");
         }
+
         taxi.setSeater(seatCount);
         taxi.setAcAvailable(getYesNoInput("Is AC available? (Yes/No): "));
         taxi.setAvailable(true);
-        final Long taxiAddedId = taxiController.add(taxi);
 
-        System.out.println(Objects.isNull(taxiAddedId)
-                ? "Failed to register Taxi."
-                : "Taxi registered successfully with the driver.");
+        Optional<Long> taxiAddedId = taxiController.add(taxi);
+
+        if (taxiAddedId.isPresent()) {
+            System.out.println("Taxi registered successfully with the driver. Taxi ID: " + taxiAddedId.get());
+        } else {
+            System.out.println("Failed to register Taxi.");
+        }
     }
+
 
     private void viewAllTaxis() {
         System.out.println("\n--- All Taxis ---");
@@ -156,7 +164,7 @@ public class AdminMenu {
         allTaxis.stream()
                 .filter(Objects::nonNull)
                 .forEach(taxi -> {
-                    final IDriver driver = taxi.getDriver();
+                    final DriverInterface driver = taxi.getDriver();
 
                     System.out.printf(
                             "Taxi ID: %d | Driver: %s | Phone: %s | Rating: %.1f | Seater: %d | AC: %s | Available: %s%n",

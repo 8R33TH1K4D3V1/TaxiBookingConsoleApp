@@ -7,8 +7,6 @@ import java.util.Collection;
 /** Booking service with CRUD and specialized methods */
 public interface BookingService extends BaseService<Booking> {
 
-    /** End an active booking */
-    void end(final Long bookingId);
 
     /** Rate a driver */
     void rate(final Long CustomerId,final Long taxiId,final double rating);

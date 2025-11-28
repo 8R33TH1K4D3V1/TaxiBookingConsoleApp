@@ -1,19 +1,20 @@
 package com.taxibooking.model;
 
-/** Taxi entity with driver, seater count, AC, and availability */
-public class Taxi implements ITaxi {
+import com.taxibooking.service.BaseEntity;
 
-    private Long id;
+
+/** Taxi entity with driver, seater count, AC, and availability */
+public class Taxi extends BaseEntity<Long> implements TaxiInterface {
+
+
     private int seater;
     private boolean acAvailable;
     private boolean available;
-    private IDriver driver;
+    private DriverInterface driver;
 
     public Taxi() {}
 
     /** Getters */
-
-    public Long getId(){return id;}
 
     public int getSeater() { return seater; }
 
@@ -21,11 +22,9 @@ public class Taxi implements ITaxi {
 
     public boolean isAvailable() { return available; }
 
-    public IDriver getDriver() { return driver; }
+    public DriverInterface getDriver() { return driver; }
 
     /**Setters*/
-
-    public void setId(final Long id ){this.id= id;}
 
     public void setSeater(final int seater) { this.seater = seater; }
 
@@ -33,5 +32,5 @@ public class Taxi implements ITaxi {
 
     public void setAvailable(final boolean available) { this.available = available; }
 
-    public void setDriver(final IDriver driver) { this.driver = driver; }
+    public void setDriver(final DriverInterface driver) { this.driver = driver; }
 }

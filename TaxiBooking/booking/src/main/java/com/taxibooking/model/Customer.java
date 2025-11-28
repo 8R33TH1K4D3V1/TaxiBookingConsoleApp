@@ -1,9 +1,12 @@
 package com.taxibooking.model;
 
+import com.taxibooking.service.BaseEntity;
+
+
 /**
  * Represents a customer in the taxi booking system.
  */
-public class Customer {
+public class Customer extends BaseEntity<Long> {
 
     private Long id;
     private String name;

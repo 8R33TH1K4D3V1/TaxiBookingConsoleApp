@@ -3,6 +3,7 @@ package com.taxibooking.controller;
 import com.taxibooking.model.Taxi;
 import com.taxibooking.service.TaxiService;
 import java.util.Collection;
+import java.util.Optional;
 
 /** Handles taxi-related operations (Singleton). */
 public class TaxiController {
@@ -30,12 +31,12 @@ public class TaxiController {
     }
 
     /** Returns taxi by ID */
-    public Taxi get(final Long id) {
+    public Optional<Taxi> get(final Long id) {
         return taxiService.get(id);
     }
 
     /** Registers a taxi */
-    public Long add(final Taxi taxi) {
+    public Optional  <Long> add(final Taxi taxi) {
         return taxiService.add(taxi);
     }
 
