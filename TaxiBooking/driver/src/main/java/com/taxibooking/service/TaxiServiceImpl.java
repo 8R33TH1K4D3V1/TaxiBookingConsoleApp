@@ -2,13 +2,14 @@ package com.taxibooking.service;
 
 import com.taxibooking.db.DBConnection;
 import com.taxibooking.model.Driver;
-import com.taxibooking.model.IDriver;
+import com.taxibooking.model.DriverInterface;
 import com.taxibooking.model.Taxi;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * TaxiService backed by PostgreSQL database.
@@ -51,7 +52,7 @@ public class TaxiServiceImpl implements TaxiService {
 
     /** Get a taxi by ID */
     @Override
-    public Taxi get(final Long id) {
+    public Optional <Taxi>  get(final Long id) {
         final String sql = """
                 SELECT t.id AS taxi_id, t.seater, t.is_ac_available, t.is_available,
                        d.id AS driver_id, d.name AS driver_name, d.phone_no, d.rating
@@ -68,72 +69,80 @@ public class TaxiServiceImpl implements TaxiService {
             try (final ResultSet rsTaxi = psGetTaxi.executeQuery()) {
 
                 if (rsTaxi.next()) {
-                    return mapResultSetToTaxi(rsTaxi);
+                    return Optional.of(mapResultSetToTaxi(rsTaxi));
                 }
             }
 
         } catch (SQLException e) {
             e.printStackTrace();
         }
-        return null;
+        return Optional.empty();
     }
 
     @Override
-    public Long add(final Taxi taxi) {
+    public Optional<Long> add(final Taxi taxi) {
 
-        if (Objects.isNull(taxi) || Objects.isNull(taxi.getDriver())){
-            return null;
+        if (Objects.isNull(taxi) || Objects.isNull(taxi.getDriver())) {
+            return Optional.empty();
         }
 
-        final IDriver driver = taxi.getDriver();
+        final DriverInterface driver = taxi.getDriver();
         final String findDriverSql = "SELECT id FROM driver WHERE phone_no = ?";
         final String insertDriverSql = "INSERT INTO driver (name, phone_no, rating) VALUES (?, ?, ?) RETURNING id";
         final String findTaxiSql = "SELECT id FROM taxi WHERE driver_id = ? AND seater = ? AND is_ac_available = ?";
         final String insertTaxiSql = "INSERT INTO taxi (driver_id, seater, is_ac_available, is_available) VALUES (?, ?, ?, ?) RETURNING id";
 
         Connection conn = null;
+
         try {
             conn = DBConnection.getConnection();
             conn.setAutoCommit(false);
 
             // Check if driver already exists
-            try (final PreparedStatement psFindDriver = conn.prepareStatement(findDriverSql)) {
+            try (PreparedStatement psFindDriver = conn.prepareStatement(findDriverSql)) {
                 psFindDriver.setString(1, driver.getPhoneNo());
-                try (final ResultSet rs = psFindDriver.executeQuery()) {
+
+                try (ResultSet rs = psFindDriver.executeQuery()) {
                     if (rs.next()) {
-                        driver.setId(rs.getLong("id")); // existing driver
+                        driver.setId(rs.getLong("id"));
                     } else {
-                        // Insert driver
-                        try (final PreparedStatement psInsertDriver = conn.prepareStatement(insertDriverSql)) {
+                        try (PreparedStatement psInsertDriver = conn.prepareStatement(insertDriverSql)) {
                             psInsertDriver.setString(1, driver.getName());
                             psInsertDriver.setString(2, driver.getPhoneNo());
                             psInsertDriver.setDouble(3, driver.getRating());
-                            try (final ResultSet rsDriver = psInsertDriver.executeQuery()) {
+
+                            try (ResultSet rsDriver = psInsertDriver.executeQuery()) {
                                 if (rsDriver.next()) {
                                     driver.setId(rsDriver.getLong(1));
-                                } else throw new SQLException("Failed to generate driver ID");
+                                } else {
+                                    throw new SQLException("Failed to create Driver record");
+                                }
                             }
                         }
                     }
                 }
             }
 
-            try (final PreparedStatement psFindTaxi = conn.prepareStatement(findTaxiSql)) {
+            // Check if taxi already exists
+            try (PreparedStatement psFindTaxi = conn.prepareStatement(findTaxiSql)) {
                 psFindTaxi.setLong(1, driver.getId());
                 psFindTaxi.setInt(2, taxi.getSeater());
                 psFindTaxi.setBoolean(3, taxi.isAcAvailable());
-                try (final ResultSet rs = psFindTaxi.executeQuery()) {
+
+                try (ResultSet rs = psFindTaxi.executeQuery()) {
                     if (rs.next()) {
-                        taxi.setId(rs.getLong("id")); // existing taxi, no insertion
+                        taxi.setId(rs.getLong("id")); // just reuse existing taxi ID
                     } else {
-                        // Insert taxi
                         try (PreparedStatement psInsertTaxi = conn.prepareStatement(insertTaxiSql)) {
                             psInsertTaxi.setLong(1, driver.getId());
                             psInsertTaxi.setInt(2, taxi.getSeater());
                             psInsertTaxi.setBoolean(3, taxi.isAcAvailable());
                             psInsertTaxi.setBoolean(4, taxi.isAvailable());
-                            try (final ResultSet rsTaxi = psInsertTaxi.executeQuery()) {
-                                if (rsTaxi.next()) taxi.setId(rsTaxi.getLong(1));
+
+                            try (ResultSet rsTaxi = psInsertTaxi.executeQuery()) {
+                                if (rsTaxi.next()) {
+                                    taxi.setId(rsTaxi.getLong(1));
+                                }
                             }
                         }
                     }
@@ -141,31 +150,28 @@ public class TaxiServiceImpl implements TaxiService {
             }
 
             conn.commit();
-            return taxi.getId();
+            return Optional.of(taxi.getId());
 
         } catch (SQLException e) {
             e.printStackTrace();
             if (Objects.nonNull(conn)) {
                 try {
                     conn.rollback();
-                }
-                catch (SQLException ex)
-                {
+                } catch (SQLException ex) {
                     ex.printStackTrace();
                 }
             }
-            return null;
         } finally {
             if (Objects.nonNull(conn)) {
                 try {
-                    conn.setAutoCommit(true); conn.close();
-                }
-                catch (SQLException ignored)
-                {}
+                    conn.setAutoCommit(true);
+                    conn.close();
+                } catch (SQLException ignored) {}
             }
         }
-    }
 
+        return Optional.empty();
+    }
 
     /** Remove a taxi (bookings auto-deleted by DB cascade) */
     @Override

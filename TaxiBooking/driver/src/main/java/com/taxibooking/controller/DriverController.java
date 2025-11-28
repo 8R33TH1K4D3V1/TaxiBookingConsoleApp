@@ -3,6 +3,7 @@ package com.taxibooking.controller;
 import com.taxibooking.model.Driver;
 import com.taxibooking.service.DriverService;
 import java.util.Collection;
+import java.util.Optional;
 
 /**
  * Controller for managing driver operations (Singleton).
@@ -33,7 +34,7 @@ public class DriverController {
     }
 
     /** Get driver by ID */
-    public Driver get(final Long id) {
+    public Optional<Driver> get(final Long id) {
         return driverService.get(id);
     }
 
@@ -43,7 +44,7 @@ public class DriverController {
     }
 
     /** Registers a driver */
-    public Long add(final Driver driver) {
+    public Optional<Long> add(final Driver driver) {
         return driverService.add(driver);
     }
 

@@ -1,15 +1,15 @@
 package com.taxibooking.model;
 
-import java.util.Objects;
+import com.taxibooking.service.BaseEntity;
+
 
 /**
  * Represents a taxi booking in the system.
  * Contains booking details, distance, and active status.
  */
-public class Booking {
+public class Booking extends BaseEntity<Long> {
 
-    private Long id;
-    private ITaxi taxi;
+    private TaxiInterface taxi;
     private Customer customer;
     private String pickupLocation;
     private String dropLocation;
@@ -22,11 +22,7 @@ public class Booking {
 
     /** Getters */
 
-    public Long getId() {
-        return id;
-    }
-
-    public ITaxi getTaxi() {
+    public TaxiInterface getTaxi() {
         return taxi;
     }
 
@@ -56,11 +52,7 @@ public class Booking {
 
     /** Setters */
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public void setTaxi(final ITaxi taxi) {
+    public void setTaxi(final TaxiInterface taxi) {
         this.taxi = taxi;
     }
 

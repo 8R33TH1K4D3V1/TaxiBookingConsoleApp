@@ -20,7 +20,7 @@ public class DriverMenu {
         this.driverController = driverController;
     }
 
-    public void run() {
+    public void displayMenu() {
         final Driver currentDriver = login();
 
         if (Objects.isNull(currentDriver)) {
@@ -56,17 +56,19 @@ public class DriverMenu {
     private Driver login() {
         while (true) {
             final Long driverId = getLongInput("Enter your Driver ID: ");
-            final Driver driver = driverController.get(driverId);
 
-            if (Objects.isNull(driver)) {
-                System.out.println("Driver ID not found. Returning to main menu...");
-                return null;
-            }
-
-            System.out.println("Welcome, " + driver.getName() + "!");
-            return driver;
+            return driverController.get(driverId)
+                    .map(driver -> {
+                        System.out.println("Welcome, " + driver.getName() + "!");
+                        return driver;
+                    })
+                    .orElseGet(() -> {
+                        System.out.println("Driver ID not found. Returning to main menu...");
+                        return null;
+                    });
         }
     }
+
 
     /**
      * Allows driver to edit profile details.
@@ -92,7 +94,7 @@ public class DriverMenu {
         System.out.println("Profile updated successfully!");
     }
 
-    private void viewCurrentBookings(final IDriver driver) {
+    private void viewCurrentBookings(final DriverInterface driver) {
         System.out.println("\n--- YOUR CURRENT BOOKINGS ---");
 
         if (Objects.isNull(driver)) {
@@ -107,13 +109,13 @@ public class DriverMenu {
                 continue;
             }
 
-            final ITaxi taxi = booking.getTaxi();
+            final TaxiInterface taxi = booking.getTaxi();
 
             if (Objects.isNull(taxi)) {
                 continue;
             }
 
-            final IDriver assignedDriver = taxi.getDriver();
+            final DriverInterface assignedDriver = taxi.getDriver();
 
             if (Objects.isNull(assignedDriver) || assignedDriver.getId() != driver.getId()) {
                 continue;
@@ -153,13 +155,13 @@ public class DriverMenu {
                 continue;
             }
 
-            final ITaxi taxi = booking.getTaxi();
+            final TaxiInterface taxi = booking.getTaxi();
 
             if (Objects.isNull(taxi)) {
                 continue;
             }
 
-            final IDriver assignedDriver = taxi.getDriver();
+            final DriverInterface assignedDriver = taxi.getDriver();
 
             if (Objects.isNull(assignedDriver) || assignedDriver.getId() != driver.getId()){
                 continue;

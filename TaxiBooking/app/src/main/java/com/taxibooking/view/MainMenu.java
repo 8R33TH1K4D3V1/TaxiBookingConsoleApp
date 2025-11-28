@@ -19,17 +19,17 @@ public class MainMenu {
     }
 
     /** Display main menu and handle user input */
-    public void run() {
+    public void displayMenu() {
         int choice;
         do {
-            displayMenu();
+            menu();
             choice = input.nextInt();
             input.nextLine();
 
             switch (choice) {
-                case 1 -> customerMenu.run();
-                case 2 -> adminMenu.run();
-                case 3 -> driverMenu.run();
+                case 1 -> customerMenu.displayMenu();
+                case 2 -> adminMenu.displayMenu();
+                case 3 -> driverMenu.displayMenu();
                 case 0 -> System.out.println("Exiting...");
                 default -> System.out.println("Invalid choice! Please try again.");
             }
@@ -37,7 +37,7 @@ public class MainMenu {
     }
 
     /** Prints the main menu options */
-    private void displayMenu() {
+    void menu() {
         System.out.println("\n=== MAIN MENU ===");
         System.out.println("1. Customer Menu");
         System.out.println("2. Admin Menu");

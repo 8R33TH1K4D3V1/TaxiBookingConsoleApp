@@ -12,6 +12,7 @@ import java.util.Objects;
 
 /**
  * Handles all customer interactions in the taxi booking system.
+ * View Customer Details
  */
 public class CustomerMenu {
 
@@ -29,7 +30,7 @@ public class CustomerMenu {
     }
 
     /** Runs the customer menu loop */
-    public void run() {
+    public void displayMenu() {
         final Customer currentCustomer = login();
         int choice;
 
@@ -102,7 +103,7 @@ public class CustomerMenu {
         taxis.stream()
                 .filter(taxi -> Objects.nonNull(taxi.getDriver()))
                 .forEach(taxi -> {
-                    final IDriver driver = taxi.getDriver();
+                    final DriverInterface driver = taxi.getDriver();
 
                     taxisInfo.append(String.format(
                             "Taxi ID: %d | Driver: %s | Phone: %s | Rating: %.1f | Seater: %d | AC: %s | Available: %s%n",
@@ -155,7 +156,7 @@ public class CustomerMenu {
 
         System.out.println("\nAvailable taxis:");
         availableTaxis.forEach(taxi -> {
-            final IDriver driver = taxi.getDriver();
+            final DriverInterface driver = taxi.getDriver();
 
             System.out.printf("Taxi ID: %d | Driver: %s | Rating: %.1f%n",
                     taxi.getId(),
@@ -205,8 +206,8 @@ public class CustomerMenu {
         final StringBuilder info = new StringBuilder("\n--- YOUR BOOKING HISTORY ---\n");
 
         for (final Booking booking : bookings) {
-            final ITaxi taxi = booking.getTaxi();
-            final IDriver driver = (Objects.isNull(taxi)) ? null : taxi.getDriver();
+            final TaxiInterface taxi = booking.getTaxi();
+            final DriverInterface driver = (Objects.isNull(taxi)) ? null : taxi.getDriver();
             final Long taxiId = (Objects.isNull(taxi)) ? 0L : taxi.getId();
             final String driverName = (Objects.isNull(driver)) ? "Not assigned" : driver.getName();
 
@@ -236,8 +237,8 @@ public class CustomerMenu {
 
         final StringBuilder completedInfo = new StringBuilder("\n--- COMPLETED BOOKINGS ---\n");
         completedBookings.forEach(booking -> {
-            final ITaxi taxi = booking.getTaxi();
-            final IDriver driver = taxi.getDriver();
+            final TaxiInterface taxi = booking.getTaxi();
+            final DriverInterface driver = taxi.getDriver();
 
             completedInfo.append(String.format(
                     "Booking ID: %d | Taxi ID: %d | Driver: %s | Rating: %.1f%n",
@@ -274,11 +275,18 @@ public class CustomerMenu {
     }
 
     /** Ends an active booking */
-    private void endBooking(final Customer customer) {
+    private boolean endBooking(final Customer customer) {
         final Long bookingId = getLongInput("Enter Booking ID to end: ");
 
-        bookingController.end(bookingId);
-        System.out.println("Booking ended successfully.");
+        final boolean removed = bookingController.remove(bookingId);
+
+        if (removed) {
+            System.out.println("Booking ended successfully.");
+            return true;
+        } else {
+            System.out.println("Invalid Booking ID! Unable to end booking.");
+            return false;
+        }
     }
 
     /** Calculates fare estimate */

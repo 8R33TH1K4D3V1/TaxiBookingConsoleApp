@@ -3,8 +3,8 @@ package com.taxibooking.service;
 import com.taxibooking.db.DBConnection;
 import com.taxibooking.model.Booking;
 import com.taxibooking.model.Customer;
-import com.taxibooking.model.IDriver;
-import com.taxibooking.model.ITaxi;
+import com.taxibooking.model.DriverInterface;
+import com.taxibooking.model.TaxiInterface;
 
 
 import java.sql.Connection;
@@ -14,6 +14,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Objects;
+import java.util.Optional;
 
 class BookingServiceImpl implements BookingService {
 
@@ -40,37 +41,38 @@ class BookingServiceImpl implements BookingService {
      * Add a booking
      */
     @Override
-    public Long add(final Booking booking) {
+    public Optional<Long> add(final Booking booking) {
 
+        // Validate booking input
         if (Objects.isNull(booking)
                 || Objects.isNull(booking.getTaxi())
                 || Objects.isNull(booking.getCustomer())) {
-            return null;
+            return Optional.empty();
         }
 
-        final ITaxi taxi = booking.getTaxi();
+        final TaxiInterface taxi = booking.getTaxi();
         final Customer customer = booking.getCustomer();
 
+        // Taxi must be available
         if (!taxi.isAvailable()) {
-            return null;
+            return Optional.empty();
         }
 
+        // Calculate fare
         final double fare = fareService.get(booking.getDistance(), taxi.isAcAvailable(), taxi.getSeater());
-
         booking.setFare(fare);
         booking.setActive(true);
 
         try (final Connection conn = DBConnection.getConnection()) {
-            final String checkCustomerSql = "SELECT id FROM customer WHERE id = ?";
 
+            // Check if customer exists, if not insert
+            final String checkCustomerSql = "SELECT id FROM customer WHERE id = ?";
             try (final PreparedStatement psCheckCustomer = conn.prepareStatement(checkCustomerSql)) {
                 psCheckCustomer.setLong(1, customer.getId());
 
-                try (final ResultSet rsCheckCustomer = psCheckCustomer.executeQuery()) {
-
-                    if (!rsCheckCustomer.next()) {
+                try (final ResultSet rs = psCheckCustomer.executeQuery()) {
+                    if (!rs.next()) {
                         final String insertCustomerSql = "INSERT INTO customer (id, name) VALUES (?, ?)";
-
                         try (final PreparedStatement psInsertCustomer = conn.prepareStatement(insertCustomerSql)) {
                             psInsertCustomer.setLong(1, customer.getId());
                             psInsertCustomer.setString(2, customer.getName());
@@ -80,6 +82,7 @@ class BookingServiceImpl implements BookingService {
                 }
             }
 
+            // Insert the booking
             final String insertBookingSql = "INSERT INTO booking (customer_id, taxi_id, pickup_location, drop_location, fare, distance, is_active) " +
                     "VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id";
 
@@ -93,30 +96,27 @@ class BookingServiceImpl implements BookingService {
                 psInsertBooking.setBoolean(7, true);
 
                 try (final ResultSet rsInsertBooking = psInsertBooking.executeQuery()) {
-
                     if (rsInsertBooking.next()) {
-
                         final Long bookingId = rsInsertBooking.getLong("id");
                         booking.setId(bookingId);
 
+                        // Update taxi availability
                         final String updateTaxiSql = "UPDATE taxi SET is_available = false WHERE id = ?";
-
                         try (final PreparedStatement psUpdateTaxi = conn.prepareStatement(updateTaxiSql)) {
                             psUpdateTaxi.setLong(1, taxi.getId());
                             psUpdateTaxi.executeUpdate();
                         }
 
-                        return bookingId;
+                        return Optional.of(bookingId);
                     }
                 }
             }
 
         } catch (SQLException e) {
             e.printStackTrace();
-            return null;
         }
 
-        return null;
+        return Optional.empty();
     }
 
     /**
@@ -138,13 +138,13 @@ class BookingServiceImpl implements BookingService {
                 final Long taxiId = rsBookings.getLong("taxi_id");
                 if (taxiId > 0) {
 
-                    final ITaxi taxi = taxiService.get(taxiId);
+                    final TaxiInterface taxi = taxiService.get(taxiId).orElse(null);
 
                     if (Objects.nonNull(taxi)) {
-                        final IDriver driver = taxi.getDriver();
+                        final DriverInterface driver = taxi.getDriver();
 
                         if (Objects.nonNull(driver)) {
-                            taxi.setDriver(driverService.get(driver.getId()));
+                            taxi.setDriver(driverService.get(driver.getId()).orElse(null));
                         }
 
                         booking.setTaxi(taxi);
@@ -165,8 +165,8 @@ class BookingServiceImpl implements BookingService {
     /**
      * End a booking and mark taxi available
      */
-    @Override
-    public void end(final Long bookingId) {
+     public boolean remove(final Long bookingId) {
+
         final String getTaxiSql = "SELECT taxi_id FROM booking WHERE id = ?";
         final String updateBookingSql = "UPDATE booking SET is_active = false WHERE id = ?";
         final String updateTaxiSql = "UPDATE taxi SET is_available = true WHERE id = ?";
@@ -174,36 +174,46 @@ class BookingServiceImpl implements BookingService {
         try (final Connection conn = DBConnection.getConnection()) {
             conn.setAutoCommit(false);
 
-            Long taxiId = null;
+            Optional<Long> taxiIdOpt = Optional.empty();
 
-            try (final PreparedStatement psGetTaxi = conn.prepareStatement(getTaxiSql)) {
-                psGetTaxi.setLong(1, bookingId);
+            // 1. Fetch taxi_id using Optional
+            try (PreparedStatement ps = conn.prepareStatement(getTaxiSql)) {
+                ps.setLong(1, bookingId);
 
-                try (final ResultSet rsGetTaxi = psGetTaxi.executeQuery()) {
-
-                    if (rsGetTaxi.next()) taxiId = rsGetTaxi.getLong("taxi_id");
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        taxiIdOpt = Optional.of(rs.getLong("taxi_id"));
+                    } else {
+                        return false;
+                    }
                 }
             }
 
-            try (final PreparedStatement psUpdateBooking = conn.prepareStatement(updateBookingSql)) {
-                psUpdateBooking.setLong(1, bookingId);
-                psUpdateBooking.executeUpdate();
+            // 2. Update booking
+            try (PreparedStatement ps = conn.prepareStatement(updateBookingSql)) {
+                ps.setLong(1, bookingId);
+                ps.executeUpdate();
             }
 
-            if (Objects.nonNull(taxiId)) {
-
-                try (final PreparedStatement psUpdateTaxi = conn.prepareStatement(updateTaxiSql)) {
-                    psUpdateTaxi.setLong(1, taxiId);
-                    psUpdateTaxi.executeUpdate();
+            // 3. Update taxi only if present
+            taxiIdOpt.ifPresent(taxiId -> {
+                try (PreparedStatement ps = conn.prepareStatement(updateTaxiSql)) {
+                    ps.setLong(1, taxiId);
+                    ps.executeUpdate();
+                } catch (SQLException ex) {
+                    throw new RuntimeException(ex);
                 }
-            }
+            });
 
             conn.commit();
+            return true;
 
-        } catch (SQLException e) {
+        } catch (Exception e) {
             e.printStackTrace();
+            return false;
         }
     }
+
 
     /**
      * Map ResultSet to Booking object
@@ -238,10 +248,10 @@ class BookingServiceImpl implements BookingService {
                     final Long taxiId = rsCustomerBookings.getLong("taxi_id");
                     if (taxiId > 0) {
 
-                        final ITaxi taxi = taxiService.get(taxiId);
+                        final TaxiInterface taxi = taxiService.get(taxiId).orElse(null);
 
                         if (Objects.nonNull(taxi) && Objects.nonNull(taxi.getDriver())) {
-                            taxi.setDriver(driverService.get(taxi.getDriver().getId()));
+                            taxi.setDriver(driverService.get(taxi.getDriver().getId()).orElse(null));
                         }
                         booking.setTaxi(taxi);
                     }
@@ -264,7 +274,7 @@ class BookingServiceImpl implements BookingService {
     @Override
     public void rate(final Long customerId, final Long taxiId, final double rating) {
 
-        final ITaxi taxi = taxiService.get(taxiId);
+        final TaxiInterface taxi = taxiService.get(taxiId).orElse(null);
 
         if (Objects.isNull(taxi) || Objects.isNull(taxi.getDriver())) {
             return;
@@ -274,7 +284,7 @@ class BookingServiceImpl implements BookingService {
 
         boolean hasCompletedBooking = false;
         for (final Booking booking : bookings) {
-            final ITaxi bookingTaxi = booking.getTaxi();
+            final TaxiInterface bookingTaxi = booking.getTaxi();
 
             if (!booking.isActive()
                     && Objects.nonNull(bookingTaxi)

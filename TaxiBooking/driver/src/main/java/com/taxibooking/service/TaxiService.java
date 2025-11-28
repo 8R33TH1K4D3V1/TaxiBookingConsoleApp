@@ -2,11 +2,13 @@ package com.taxibooking.service;
 
 import com.taxibooking.model.Taxi;
 
+import java.util.Optional;
+
 /** Service interface for Taxi operations. */
 public interface TaxiService extends BaseService<Taxi> {
 
     /** Get a single taxi by ID. */
-    Taxi get(final Long id);
+    Optional<Taxi> get(final Long id);
 
     /**Get a single taxi by ID. */
     boolean remove(final Long id);

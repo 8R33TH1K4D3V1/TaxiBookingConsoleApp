@@ -10,6 +10,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Objects;
+import java.util.Optional;
 
 public class DriverServiceImpl implements DriverService {
 
@@ -25,10 +26,10 @@ public class DriverServiceImpl implements DriverService {
 
     /** Add a new driver */
     @Override
-    public Long add(final Driver driver) {
+    public Optional<Long> add(final Driver driver) {
 
         if (Objects.isNull(driver)) {
-            return null;
+            return Optional.empty();
         }
 
         final String sql = """
@@ -45,19 +46,19 @@ public class DriverServiceImpl implements DriverService {
             psInsertDriver.setDouble(3, driver.getRating());
 
             try (final ResultSet rs = psInsertDriver.executeQuery()) {
+
                 if (rs.next()) {
                     long generatedId = rs.getLong(1);
                     driver.setId(generatedId);
-                    return generatedId;
-                } else {
-                    return -1L;
+                    return Optional.of(generatedId);   // success return
                 }
             }
 
         } catch (final SQLException e) {
             e.printStackTrace();
-            return null;
         }
+
+        return Optional.empty();   // final safe default
     }
 
     /** Update driver info */
@@ -90,7 +91,7 @@ public class DriverServiceImpl implements DriverService {
 
     /** Get a driver by ID */
     @Override
-    public Driver get(final Long id) {
+    public Optional<Driver> get(final Long id) {
         final String sql = "SELECT * FROM driver WHERE id = ?";
 
         try (final Connection conn = DBConnection.getConnection();
@@ -107,7 +108,7 @@ public class DriverServiceImpl implements DriverService {
                     driver.setName(rsDriver.getString("name"));
                     driver.setPhoneNo(rsDriver.getString("phone_no"));
                     driver.setRating(rsDriver.getDouble("rating"));
-                    return driver;
+                    return Optional.of(driver);
                 }
             }
 
@@ -115,7 +116,7 @@ public class DriverServiceImpl implements DriverService {
             e.printStackTrace();
         }
 
-        return null;
+        return Optional.empty();
     }
 
     /** Get all drivers */
